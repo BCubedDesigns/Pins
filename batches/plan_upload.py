@@ -6,8 +6,10 @@ import csv, json, sys, base64, datetime as dt, os
 here=os.path.dirname(os.path.abspath(__file__))
 sch=json.load(open(sys.argv[1]))
 now=dt.datetime.fromisoformat(sys.argv[2]) if len(sys.argv)>2 else dt.datetime.utcnow()
-rows=list(csv.reader(open(os.path.join(here,'week2.csv'),encoding='utf-8')))
-H,body=rows[0],rows[1:]
+import glob
+H=None; body=[]
+for f in sorted(glob.glob(os.path.join(here,'week*.csv'))):
+    rows=list(csv.reader(open(f,encoding='utf-8'))); H=rows[0]; body+=rows[1:]
 have=set(t[:16] for t in sch['times'])
 cut=(now+dt.timedelta(minutes=45)).isoformat()[:16]
 todo=sorted([r for r in body if r[6][:16]>cut and r[6][:16] not in have],key=lambda r:r[6])
