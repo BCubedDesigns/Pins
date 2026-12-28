@@ -8,5 +8,6 @@
   "max_attempts": 3,
   "create_missing_boards": true,
   "board_privacy": "PUBLIC",
-  "test_pins": 2
+  "test_pins": 2,
+  "sandbox_board": "B Cubed Designs API test"
 }

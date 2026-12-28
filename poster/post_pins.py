@@ -266,6 +266,9 @@ class Boards:
         self.created = []
 
     def id_for(self, name):
+        if self.cfg["environment"] == "sandbox" and self.cfg.get("sandbox_board"):
+            # The sandbox can't see the real boards but won't reuse their names, so tests all go to one board.
+            name = self.cfg["sandbox_board"]
         n = norm(name)
         if n in self.by_name:
             return self.by_name[n]
