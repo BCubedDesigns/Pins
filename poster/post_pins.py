@@ -370,8 +370,13 @@ def main():
     summary = []
 
     app_id, app_secret = os.environ.get("PINTEREST_APP_ID", ""), os.environ.get("PINTEREST_APP_SECRET", "")
-    if not app_id or not app_secret:
-        raise SystemExit("PINTEREST_APP_ID and PINTEREST_APP_SECRET secrets are not set")
+    if not app_id or not app_secret or not (os.environ.get("PINTEREST_REFRESH_TOKEN") or os.path.exists(os.path.join(a.state, "token.enc"))):
+        msg = "Pinterest secrets are not set up yet (PINTEREST_APP_ID, PINTEREST_APP_SECRET, PINTEREST_REFRESH_TOKEN)."
+        if a.mode == "run" and not cfg["live"]:
+            log(msg + " Nothing to do until the job is live.")
+            write_summary([msg])
+            return 0
+        raise SystemExit(msg)
     tokens = Tokens(a.state, base, app_id, app_secret, os.environ.get("PINTEREST_REFRESH_TOKEN"))
 
     pins = read_pins(a.batches)
