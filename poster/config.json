@@ -1,0 +1,12 @@
+{
+  "_help": "Settings for the hourly Pinterest posting job (poster/post_pins.py). environment: 'sandbox' while the app has Trial access (pins only visible to you), 'production' after Standard access. live: false = the hourly job only keeps the sign-in fresh; true = it posts due pins. start_uk: only pins due at or after this UK time are posted (set it when going live so nothing older is posted). Pins per day are set by the Saturday weekly task's config, not here.",
+  "environment": "sandbox",
+  "live": false,
+  "start_uk": null,
+  "max_per_run": 15,
+  "max_late_hours": 48,
+  "max_attempts": 3,
+  "create_missing_boards": true,
+  "board_privacy": "PUBLIC",
+  "test_pins": 2
+}

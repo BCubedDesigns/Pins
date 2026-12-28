@@ -1,0 +1,69 @@
+name: Post pins to Pinterest
+
+on:
+  schedule:
+    - cron: "23 * * * *"   # every hour at :23 (UTC)
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "run = post due pins; dry-run = only list them; test = post the next 2 pins now (sandbox only)"
+        type: choice
+        options: [run, dry-run, test]
+        default: dry-run
+
+concurrency:
+  group: post-pins
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    steps:
+      - name: Get pin lists and script (not the media folders)
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            batches
+            poster
+          filter: blob:none
+
+      - name: Get the state branch (posted pins, saved sign-in)
+        uses: actions/checkout@v4
+        with:
+          ref: state
+          path: state-branch
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install
+        run: |
+          pip install --quiet requests cryptography
+          command -v ffmpeg >/dev/null || (sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg)
+
+      - name: Post due pins
+        env:
+          PINTEREST_APP_ID: ${{ secrets.PINTEREST_APP_ID }}
+          PINTEREST_APP_SECRET: ${{ secrets.PINTEREST_APP_SECRET }}
+          PINTEREST_REFRESH_TOKEN: ${{ secrets.PINTEREST_REFRESH_TOKEN }}
+        run: python poster/post_pins.py --mode "${{ github.event.inputs.mode || 'run' }}" --state state-branch
+
+      - name: Save state
+        if: always()
+        working-directory: state-branch
+        run: |
+          git config user.name "pin-poster"
+          git config user.email "actions@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then echo "Nothing to save."; exit 0; fi
+          git commit -q -m "Pin poster run $(date -u '+%Y-%m-%d %H:%M') UTC"
+          for i in 1 2 3; do
+            git push -q origin HEAD:state && exit 0
+            git pull -q --rebase origin state
+          done
+          echo "Could not save state"; exit 1
