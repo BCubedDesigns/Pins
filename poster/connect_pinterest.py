@@ -66,6 +66,9 @@ def main():
     app_secret = getpass.getpass("App secret (from developers.pinterest.com > My apps > Manage; hidden as you type): ").strip()
     if not app_secret:
         sys.exit("No app secret entered.")
+    print(f"(Secret entered: {len(app_secret)} characters. Pinterest app secrets are usually 40 letters and numbers.)")
+    if "•" in app_secret or "*" in app_secret:
+        sys.exit("That looks like the hidden dots, not the secret: click to show the secret on the Manage page, then copy it.")
 
     state = secrets.token_urlsafe(6)
     url = "https://www.pinterest.com/oauth/?" + urllib.parse.urlencode({
@@ -78,8 +81,14 @@ def main():
         sys.exit("No code entered.")
     print(f"(The page's 'Check' value should be: {state})")
 
-    tok = call("POST", base + "/oauth/token", basic=(app_id, app_secret),
-               form={"grant_type": "authorization_code", "code": code, "redirect_uri": REDIRECT})
+    try:
+        tok = call("POST", base + "/oauth/token", basic=(app_id, app_secret),
+                   form={"grant_type": "authorization_code", "code": code, "redirect_uri": REDIRECT})
+    except SystemExit as e:
+        if "HTTP 401" in str(e):
+            sys.exit(str(e) + "\nPinterest didn't accept the App ID and secret. Check the secret on the Manage page"
+                     " (reveal it first, then copy it all) and run the script again: each code works only once.")
+        raise
     access, refresh = tok.get("access_token"), tok.get("refresh_token")
     if not access or not refresh:
         sys.exit("Pinterest didn't return a sign-in key. Try again from the start (codes work only once).")
